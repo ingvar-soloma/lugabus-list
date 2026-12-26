@@ -17,3 +17,5 @@ frontend/.DS_Store
 
 .idea
 /node_modules/
+.lancedb_data/
+.microindex/
