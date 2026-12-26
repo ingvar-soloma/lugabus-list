@@ -106,3 +106,14 @@ cv.ingvarsoloma.dev {
 
 	try_files {path} /index.html
 }
+
+# Resort Pass Companion
+resort.ingvarsoloma.dev {
+	root * /var/www/resort
+	file_server
+	encode gzip zstd
+
+	import security
+
+	try_files {path} /index.html
+}
