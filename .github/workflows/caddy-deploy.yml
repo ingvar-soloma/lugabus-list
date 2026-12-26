@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'Caddyfile'
+      - 'docker-compose.prod.yml'
+      - '.github/workflows/caddy-deploy.yml'
   workflow_dispatch: # Дозволяє запустити вручну
 
 jobs:
@@ -18,12 +20,17 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
+            set -e
             cd /root/lugabus-list
-            git pull origin main
-            
-            # Оновлюємо лише контейнер Caddy (без запуску залежностей, оскільки проект на холді)
-            docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --no-deps caddy
-            
-            # Форматування Caddyfile та м'яке перезавантаження конфігурації
-            docker compose exec -T caddy caddy fmt --overwrite /etc/caddy/Caddyfile
-            docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile
+            git fetch origin main
+            git checkout main
+            git reset --hard origin/main
+
+            # Підтягуємо актуальний образ Caddy та перестворюємо контейнер
+            # (--force-recreate гарантує підхоплення нового inode файлу Caddyfile після git reset)
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml pull caddy
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --no-deps --force-recreate caddy
+
+            # Перевірка та перезавантаження конфігурації (без перезапису tracked-файлу на сервері)
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T caddy caddy validate --config /etc/caddy/Caddyfile
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T caddy caddy reload --config /etc/caddy/Caddyfile

@@ -1,18 +1,8 @@
 name: CI/CD
 
+# Manual trigger only while frontend/backend are on hold (Caddy is deployed via caddy-deploy.yml)
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'Caddyfile'
-      - '.github/workflows/caddy-deploy.yml'
-      - 'README.md'
-  pull_request:
-    branches: [main]
-    paths-ignore:
-      - 'Caddyfile'
-      - '.github/workflows/caddy-deploy.yml'
-      - 'README.md'
+  workflow_dispatch:
 
 
 jobs:
@@ -45,7 +35,7 @@ jobs:
 
   deploy:
     needs: test-and-build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - name: Deploy via SSH
@@ -55,8 +45,10 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
+            set -e
             cd /root/lugabus-list
+            git fetch origin ${{ github.ref_name }}
             git checkout ${{ github.ref_name }}
-            git pull origin ${{ github.ref_name }}
+            git reset --hard origin/${{ github.ref_name }}
             docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-            docker compose exec -T backend npx prisma migrate deploy
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T backend npx prisma migrate deploy
