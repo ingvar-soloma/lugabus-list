@@ -51,7 +51,7 @@ np42.dev, www.np42.dev, np42.ingvarsoloma.dev, www.np42.ingvarsoloma.dev, cognit
 
 	# Новий додаток Laravel.test (порт 8001)
 	handle {
-		reverse_proxy 172.17.0.1:8001
+		reverse_proxy neuro-42-laravel.test-1:80
 	}
 }
 
