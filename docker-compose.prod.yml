@@ -17,6 +17,7 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-ingvar.soloma@gmail.com}
     networks:
       - lugabus-net
+      - neuro-42_sail
     depends_on:
       - frontend
       - backend
@@ -49,6 +50,8 @@ services:
 networks:
   lugabus-net:
     external: false
+  neuro-42_sail:
+    external: true
 
 volumes:
   caddy_data:
