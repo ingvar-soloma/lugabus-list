@@ -1,8 +1,8 @@
 # Stage 1: Build the application
 FROM node:22-bookworm-slim AS builder
 
-# Enable corepack for pnpm
-RUN corepack enable
+# Enable corepack and pin pnpm version to match root package.json (needed outside /usr/src/app, e.g. /prod/backend)
+RUN corepack enable && corepack prepare pnpm@9.1.0 --activate
 
 # Install build dependencies
 RUN apt-get update && apt-get install -y \
@@ -46,8 +46,8 @@ WORKDIR /prod/backend
 # Copy prisma folder from the source (since it might not be in 'files' or might be needed for generate)
 # We copy it from the previous WORKDIR location
 RUN cp -r /usr/src/app/backend/prisma ./prisma
-# Install prisma cli temporarily to allow parsing prisma.config.ts
-RUN pnpm add -D prisma
+# Install prisma cli temporarily to allow parsing prisma.config.js
+RUN pnpm add -D prisma@^7.2.0
 # Generate client again in the prod node_modules
 RUN echo 'DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"' > .env && npx prisma generate
 # Remove prisma cli to keep image small
@@ -72,7 +72,7 @@ COPY --chown=node:node --from=builder /usr/src/app/backend/prisma.config.js ./
 EXPOSE 8080
 
 # Enable corepack for pnpm support
-RUN corepack enable
+RUN corepack enable && corepack prepare pnpm@9.1.0 --activate
 
 # Use non-root user
 USER node
